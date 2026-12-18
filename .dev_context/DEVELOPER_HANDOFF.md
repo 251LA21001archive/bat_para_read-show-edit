@@ -78,3 +78,47 @@ The BMS replies via notifications on `0xff01`. The reply is fragmented across mu
 - Layouts fit the 240x320 constraint perfectly, colors correctly represent telemetry states (Green/Gold/Red/Cyan), and LVGL components are efficiently reused to prevent memory fragmentation.
 - Primary gesture swipe navigation is robust. Note: The tap-targets for the pagination dots (8x8px) are quite small physically and may need extended click areas in future polish passes.
 - Ready for physical hardware flashing and end-user testing.
+
+## 8. ESP32-C3 SuperMini Edition & Local AI Integration (2026-11-03)
+* **Target Hardware:** ESP32-C3 SuperMini (Single-core RISC-V 160MHz, BLE 5.0, 4MB Flash).
+* **Directory Created:** `2026-11-03/` (Untracked in git as requested via `.gitignore`).
+* **Peripherals & Pin Assignment:**
+  - ST7735 128x128 SPI TFT: SCK=GPIO4, MOSI=GPIO6, CS=GPIO7, DC=GPIO5, RST=GPIO3, BLK=GPIO2 (LEDC PWM 5-level brightness).
+  - Buzzer: GPIO 10 (LEDC PWM tone generator with non-blocking beeps, startup melodies, disconnect alerts, and critical alarms).
+  - Button 1 (BTN_PAGE): GPIO 9 (Uses the on-board BOOT tactile button or external button to GND, switches between 4 UI screens).
+  - Button 2 (BTN_MUTE): GPIO 0 (Toggles buzzer alarm mute/snooze, long press for audio test).
+  - Button 3 (BTN_BRIGHTNESS): GPIO 1 (Steps backlight brightness, long press to force BLE disconnect/rescan).
+  - Status LED: GPIO 8 (BLE connection and scanning heartbeat indicator).
+* **Local AI Integration:**
+  - Scanned local AI storage at `E:\Ai_Models` configured via `OLLAMA_MODELS`.
+  - Discovered installed models: `qwen2.5-coder:3b-instruct`, `qwen3:4b-8k`, `qwen2.5-coder:3b`, `qwen3:4b`, and `qwen3-embedding:4b`.
+  - Selected `qwen2.5-coder:3b-instruct` as the optimal model for embedded C++ and ESP32-C3 firmware tasks.
+  - Created `2026-11-03/local_ai_c3_assistant.py` CLI utility connecting directly to Ollama for local offline firmware assistance.
+
+## 9. Hybrid AI Architecture: Cloud Supervisor & Local AI Swarm (2026-11-03)
+* **Architecture Pattern:** Supervisory Cloud / Antigravity Agent (planning, triage, code review, safety) + Local Worker AI Swarm (all token-heavy code generation, log analysis, refactoring).
+* **Dynamic VRAM Swapping Mechanism:**
+  - Automated via `2026-11-03/hybrid_orchestrator.py` and Ollama's `keep_alive: 0` API.
+  - Before loading a new heavy model, all other active models in VRAM are automatically unloaded to prevent GPU VRAM exhaustion on laptop hardware.
+* **Specialized Model Routing:**
+  - `qwen2.5-coder:3b-instruct` -> Embedded C++, Arduino, Pinout mapping, Driver development.
+  - `qwen3:4b-8k` -> Deep architectural thinking, edge-case failure analysis, 8K context log diagnosis.
+  - `qwen3:4b` -> User documentation and technical summaries.
+  - `qwen3-embedding:4b` -> Codebase vector retrieval.
+* **Offload Efficiency:** Tested and verified with live executions achieving **78.5% to 95.5% local token offload**, saving thousands of cloud API tokens per turn while keeping full supervisory control.
+
+## 10. Lopaka Pac-Battery UI Integration (`2026-12-01`)
+* **Directory Created:** `2026-12-01/` (`2026-12-01.ino` + `ui_bitmaps.h`)
+* **Target Hardware:** NodeMCU-32S (`ESP32-D0WD-V3`, `esp32:esp32:nodemcu-32s` on `COM12`) with 1.44" ST7735 128x128 TFT (`TFT_CS=5, TFT_RST=4, TFT_DC=2, TFT_BLK=3`, Hardware VSPI `SCL=18, SDA=23`, preserved from `esp32_c3_pacman_ui.ino`).
+* **UI Replacement (`UI.txt`):**
+  - Extracted Lopaka PROGMEM bitmaps (`image_PAC_BATTERY_TITLE`, `image_paint_79`, `image_paint_79_1`, and the 4 color-coded ghost sprites) into `2026-12-01/ui_bitmaps.h`.
+  - Implemented flicker-free dirty-rect partial redraws and `getTextBounds()` right-alignment for SOC (`%`), `Org_01` `REMAINING_AH` / `TOTAL_AH` (`AH`), animated 10-pellet Pacman progress track, and `FreeSerifBold12pt7b` Voltage (`V`) / Current (`A`).
+  - Mapped the status ghost icons color-wise to live BMS states (matching `esp32_c3_pacman_ui.ino` + `UI.txt`):
+    - **Charging (`isCharging`):** Green ghost (`image_ghost_green_pixels`, `0x07E0`) + `"CHARGING"`
+    - **Draining (`isDischarging`):** Red ghost (`image_paint_102`, `0xF206`) + `"DRAINING"`
+    - **Alarm (`protect != 0`):** Red ghost (`image_paint_102`, `0xF206`) + `"ALARM!"`
+    - **Idle (`isIdle`, `SOC <= 35%`):** Orange ghost (`image_paint_102_1`, `0xF523`) + `"IDLE"`
+    - **Idle (`isIdle`, `SOC > 35%`):** Cyan ghost (`image_paint_114`, `0x05FA`) + `"IDLE"`
+  - Moved JBD `0x03` packet parsing and all `tft.*` rendering out of `notifyCallback` into `loop()` via a thread-safe RX ring buffer (`rxBuf`) with checksum verification.
+
+

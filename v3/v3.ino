@@ -293,7 +293,7 @@ static void build_main_screen() {
   // Center Value Inside Arc
   s1_soc_val_label = lv_label_create(main_scr);
   lv_label_set_text(s1_soc_val_label, "--%");
-  lv_obj_set_style_text_font(s1_soc_val_label, &lv_font_montserrat_32, 0);
+  lv_obj_set_style_text_font(s1_soc_val_label, &lv_font_montserrat_24, 0);
   lv_obj_set_style_text_color(s1_soc_val_label, COLOR_TEXT_PRIMARY, 0);
   lv_obj_align(s1_soc_val_label, LV_ALIGN_CENTER, 0, -46);
 
@@ -329,7 +329,7 @@ static void build_main_screen() {
 
   s1_volt_val_label = lv_label_create(v_card);
   lv_label_set_text(s1_volt_val_label, "--.- V");
-  lv_obj_set_style_text_font(s1_volt_val_label, &lv_font_montserrat_20, 0);
+  lv_obj_set_style_text_font(s1_volt_val_label, &lv_font_montserrat_16, 0);
   lv_obj_set_style_text_color(s1_volt_val_label, COLOR_ACCENT_CYAN, 0);
   lv_obj_align(s1_volt_val_label, LV_ALIGN_CENTER, 0, -8);
 
@@ -349,7 +349,7 @@ static void build_main_screen() {
 
   s1_curr_val_label = lv_label_create(i_card);
   lv_label_set_text(s1_curr_val_label, "--.- A");
-  lv_obj_set_style_text_font(s1_curr_val_label, &lv_font_montserrat_20, 0);
+  lv_obj_set_style_text_font(s1_curr_val_label, &lv_font_montserrat_16, 0);
   lv_obj_set_style_text_color(s1_curr_val_label, COLOR_ACCENT_GREEN, 0);
   lv_obj_align(s1_curr_val_label, LV_ALIGN_CENTER, 0, -8);
 
@@ -509,7 +509,7 @@ static void build_health_screen() {
 
   s3_cycles_val_label = lv_label_create(cyc_card);
   lv_label_set_text(s3_cycles_val_label, "---");
-  lv_obj_set_style_text_font(s3_cycles_val_label, &lv_font_montserrat_20, 0);
+  lv_obj_set_style_text_font(s3_cycles_val_label, &lv_font_montserrat_16, 0);
   lv_obj_set_style_text_color(s3_cycles_val_label, COLOR_ACCENT_CYAN, 0);
   lv_obj_align(s3_cycles_val_label, LV_ALIGN_CENTER, 0, -6);
 
@@ -529,7 +529,7 @@ static void build_health_screen() {
 
   s3_temp_val_label = lv_label_create(tmp_card);
   lv_label_set_text(s3_temp_val_label, "-- \xc2\xb0\x43");
-  lv_obj_set_style_text_font(s3_temp_val_label, &lv_font_montserrat_20, 0);
+  lv_obj_set_style_text_font(s3_temp_val_label, &lv_font_montserrat_16, 0);
   lv_obj_set_style_text_color(s3_temp_val_label, COLOR_ACCENT_GREEN, 0);
   lv_obj_align(s3_temp_val_label, LV_ALIGN_CENTER, 0, -6);
 
@@ -972,15 +972,10 @@ static bool connectToServer() {
 
 static void pollBattery() {
   static const uint8_t req_basic[] = {0xDD, 0xA5, 0x03, 0x00, 0xFF, 0xFD, 0x77};
-  static const uint8_t req_cells[] = {0xDD, 0xA5, 0x04, 0x00, 0xFF, 0xFC, 0x77};
-  static bool pollToggle = false;
-  
   if (!client || !client->isConnected() || !commandChar) return;
   
-  if (pollToggle) commandChar->writeValue(req_cells, sizeof(req_cells), false);
-  else commandChar->writeValue(req_basic, sizeof(req_basic), false);
-  
-  pollToggle = !pollToggle;
+  // Request basic info
+  commandChar->writeValue(req_basic, sizeof(req_basic), false);
 }
 
 // ============================================================================
@@ -1014,7 +1009,7 @@ static void logicTask(void *) {
       doScan = false;
     }
 
-    if (batteryConnected && now - lastPollMs >= 500) { 
+    if (batteryConnected && now - lastPollMs >= 1000) { 
       lastPollMs = now; 
       pollBattery(); 
     }
@@ -1063,10 +1058,10 @@ void setup() {
 
   // Initialize NimBLE Stack
   NimBLEDevice::init("");
-  NimBLEDevice::setPower(ESP_PWR_LVL_P9);
+  
   
   // Launch Concurrency Pipelines
-  xTaskCreatePinnedToCore(logicTask, "bms_logic", 8192, nullptr, 1, nullptr, 1);
+  xTaskCreatePinnedToCore(logicTask, "bms_logic", 8192, nullptr, 1, nullptr, 0);
   xTaskCreatePinnedToCore(uiTask, "display_ui", 16384, nullptr, 1, nullptr, 1);
 }
 

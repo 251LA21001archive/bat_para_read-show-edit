@@ -55,6 +55,7 @@
 #define TFT_CS    5
 #define TFT_RST   4
 #define TFT_DC    2
+#define TFT_BLK   15
 // SCL -> GPIO18 (SCK), SDA -> GPIO23 (MOSI): ESP32 hardware VSPI pins,
 // used automatically by the library/SPI class, no #define needed.
 
